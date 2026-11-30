@@ -159,9 +159,6 @@ ENV/
 env.bak/
 venv.bak/
 
-# Conda environments
-conda-meta/
-
 # Spyder project settings
 .spyderproject
 .spyproject
@@ -221,3 +218,16 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+memory-bank/
+.clinerules/memory-bank.md
+
+# CAN Recorder build output
+/staging/
+/version_file.txt
+/assets/icon.ico
+
+# Local vendor dependency (obtain from the official CANalyst-II source).
+/.claude/skills/usb-can-analyzer/assets/ControlCAN.dll
+/example/CANalyst-II/ControlCAN.dll
+

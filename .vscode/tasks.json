@@ -1,0 +1,81 @@
+{
+    // Tasks for the CAN Recorder (branch: recorder).
+    // Ctrl+Shift+B runs the default build task (PyInstaller one-file exe).
+    "version": "2.0.0",
+    "tasks": [
+        {
+            "label": "Generate icon",
+            "type": "shell",
+            "command": "python",
+            "args": ["tools\\make_icon.py"],
+            "options": { "cwd": "${workspaceFolder}" },
+            "group": "build",
+            "problemMatcher": [],
+            "detail": "python tools\\make_icon.py -> assets\\icon.ico (gitignored, so it is regenerated before every exe build)"
+        },
+        {
+            "label": "Build exe (PyInstaller)",
+            "type": "shell",
+            "command": "powershell",
+            "args": [
+                "-NoProfile",
+                "-ExecutionPolicy",
+                "Bypass",
+                "-File",
+                "tools\\build.ps1",
+                "-SkipIcon"
+            ],
+            "options": { "cwd": "${workspaceFolder}" },
+            "dependsOrder": "sequence",
+            "dependsOn": [
+                "Generate icon"
+            ],
+            "group": { "kind": "build", "isDefault": true },
+            "problemMatcher": [],
+            "detail": "Generate icon -> tools\\build.ps1 -SkipIcon -> dist\\CANRecorder.exe (icon + version resource + PyInstaller)"
+        },
+        {
+            "label": "Run tests",
+            "type": "shell",
+            "command": "python",
+            "args": ["-m", "unittest", "discover", "-s", "tests", "-p", "test_*.py"],
+            "options": { "cwd": "${workspaceFolder}" },
+            "group": { "kind": "test", "isDefault": true },
+            "problemMatcher": [],
+            "detail": "python -m unittest discover -s tests"
+        },
+        {
+            "label": "GUI smoke test",
+            "type": "shell",
+            "command": "python",
+            "args": ["tools\\smoke_gui.py"],
+            "options": { "cwd": "${workspaceFolder}" },
+            "group": "test",
+            "problemMatcher": [],
+            "detail": "Boots the GUI headless-ish: language switch + simulated recording + viewer index"
+        },
+        {
+            "label": "Install dependencies",
+            "type": "shell",
+            "command": "python",
+            "args": ["-m", "pip", "install", "-r", "requirements.txt"],
+            "options": { "cwd": "${workspaceFolder}" },
+            "group": "build",
+            "problemMatcher": []
+        },
+        {
+            "label": "Clean build artifacts",
+            "type": "shell",
+            "command": "powershell",
+            "args": [
+                "-NoProfile",
+                "-Command",
+                "Remove-Item -LiteralPath build,dist,CANRecorder.spec,version_file.txt -Recurse -Force -ErrorAction SilentlyContinue"
+            ],
+            "options": { "cwd": "${workspaceFolder}" },
+            "group": "build",
+            "problemMatcher": [],
+            "detail": "Removes build\\, dist\\, CANRecorder.spec, version_file.txt"
+        }
+    ]
+}

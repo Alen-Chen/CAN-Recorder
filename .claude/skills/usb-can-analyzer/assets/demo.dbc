@@ -1,0 +1,14 @@
+VERSION ""
+
+BU_: EngineECU TransECU
+
+BO_ 2015 EngineData: 4 EngineECU
+ SG_ EngineSpeed : 0|16@1+ (0.125,0) [0|8031.875] "rpm" TransECU
+ SG_ CoolantTemp : 16|8@1+ (1,-40) [-40|215] "degC" TransECU
+ SG_ OilPressure : 24|8@1+ (3,0) [0|765] "kPa" TransECU
+
+BO_ 1879 TransData: 2 TransECU
+ SG_ Gear : 0|4@1+ (1,0) [0|15] "-" EngineECU
+ SG_ TurbineRpm : 4|12@1+ (1,0) [0|4095] "rpm" EngineECU
+
+CM_ SG_ 2015 EngineSpeed "发动机转速（ECU 原始值乘 0.125）";

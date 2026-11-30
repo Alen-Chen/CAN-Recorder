@@ -1,0 +1,29 @@
+# USB-CAN analyzer skill dependencies.
+# - cantools is used ONLY for DBC file parsing / signal encode-decode
+#   (scripts/dbc_monitor.py). It ships pure-Python wheels, so no compiler
+#   is needed and it installs cleanly on Python 3.15.
+# - pyserial is OPTIONAL and only speeds up finding a serial adapter's COM
+#   port - a ZQWL stick or a CANable (scripts/comport.py). Without it,
+#   detection falls back to reading the Windows registry and I/O falls back
+#   to a built-in ctypes COM driver, so everything still works on a
+#   stdlib-only interpreter.
+# - Everything else (ctypes bindings for ControlCAN.dll, the ZQWL and slcan
+#   codecs) is stdlib-only. The skill does NOT depend on python-can.
+# - OPTIONAL, examples only: `pip install python-can` lets
+#   example/CANable2/pythoncan_crosscheck.py diff this skill's slcan driver
+#   against python-can's own `slcan` backend. The script degrades to the
+#   offline codec comparison with an install hint if it is missing.
+# - NOTE: ControlCAN.dll in this repo is 64-bit, so a 64-bit Python is required.
+cantools>=39.4.5
+pyserial>=3.5
+
+# CAN Recorder GUI (canrecorder/ package, Windows only).
+# - wxPython provides the window, the virtual list and the native tray icon.
+# - pyserial above is reused by the ZQWL/CANable serial backends (optional:
+#   a built-in ctypes COM driver covers a stdlib-only interpreter).
+# - pyinstaller builds the single-file exe (tools/build.ps1).
+wxPython>=4.2
+pyinstaller>=6.0
+
+
+

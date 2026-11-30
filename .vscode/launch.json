@@ -1,0 +1,54 @@
+{
+    // Debug configurations for the CAN Recorder (branch: recorder).
+    // Requires the Microsoft Python extension (debugpy).
+    "version": "0.2.0",
+    "configurations": [
+        {
+            "name": "Recorder (simulated)",
+            "type": "debugpy",
+            "request": "launch",
+            "program": "${workspaceFolder}/run_recorder.py",
+            "args": ["--simulate"],
+            "cwd": "${workspaceFolder}",
+            "console": "integratedTerminal",
+            "justMyCode": false
+        },
+        {
+            "name": "Recorder (hardware)",
+            "type": "debugpy",
+            "request": "launch",
+            "program": "${workspaceFolder}/run_recorder.py",
+            "args": [],
+            "cwd": "${workspaceFolder}",
+            "console": "integratedTerminal",
+            "justMyCode": false
+        },
+        {
+            "name": "Current test file",
+            "type": "debugpy",
+            "request": "launch",
+            "module": "unittest",
+            "args": [
+                "discover",
+                "-v",
+                "-s",
+                "tests",
+                "-p",
+                "${fileBasename}"
+            ],
+            "cwd": "${workspaceFolder}",
+            "console": "integratedTerminal",
+            "justMyCode": true
+        },
+        {
+            "name": "All tests",
+            "type": "debugpy",
+            "request": "launch",
+            "module": "unittest",
+            "args": ["discover", "-s", "tests", "-p", "test_*.py"],
+            "cwd": "${workspaceFolder}",
+            "console": "integratedTerminal",
+            "justMyCode": true
+        }
+    ]
+}
