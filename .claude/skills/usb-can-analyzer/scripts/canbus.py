@@ -34,6 +34,7 @@ from __future__ import annotations
 
 import argparse
 import csv
+import datetime
 import sys
 import time
 
@@ -45,6 +46,17 @@ from controlcan import (CanFrame, ControlCanError, FILTER_ALL, FILTER_EXT_ONLY,
 
 def pint(s: str) -> int:
     return int(str(s), 0)
+
+
+def clock_text(epoch: float | None) -> str:
+    """`14:23:07.482` - the host clock the driver stamped the frame with.
+
+    `--:--:--.---` when no clock was stamped, so a missing time reads as missing
+    rather than as a frame that arrived at midnight.
+    """
+    if epoch is None:
+        return '--:--:--.---'
+    return datetime.datetime.fromtimestamp(epoch).strftime('%H:%M:%S.%f')[:-3]
 
 
 def parse_data(s: str, fd: bool = False) -> bytes:
@@ -124,8 +136,12 @@ def cmd_monitor(args) -> int:
         if args.csv:
             fh = open(args.csv, 'w', newline='', encoding='utf-8')
             writer = csv.writer(fh)
-            writer.writerow(['ts', 'channel', 'dir', 'ext', 'remote', 'fd',
-                             'brs', 'id', 'dlc', 'data'])
+            # ts is the host wall clock at arrival, which is what a log is for; the
+            # adapter's own counter is kept beside it, not in its place - it starts at
+            # power-on and wraps at about five days, so on its own it dates nothing,
+            # and the two serial families do not have one at all.
+            writer.writerow(['ts', 'adapter_ts', 'channel', 'dir', 'ext', 'remote',
+                             'fd', 'brs', 'id', 'dlc', 'data'])
         t_end = time.monotonic() + args.duration if args.duration else None
         got = 0
         extra = f', fd={args.fd}' + \
@@ -136,15 +152,16 @@ def cmd_monitor(args) -> int:
               'Ctrl+C to stop) ...')
         while True:
             for f in dev.receive(args.channel, max_frames=2500):
-                line = (f'{f.timestamp:10.4f} ' if f.timestamp is not None else ' '*11) + \
+                line = f'{clock_text(f.received_at)} ' + \
                     f'{"EXT" if f.is_ext else "STD "} ' \
                     f'{f.id:08X} [{len(f.data)}] {f.hex()}' \
                     + ('  RTR' if f.is_remote else '') \
                     + ('  FD' if getattr(f, 'is_fd', False) else '') \
-                    + ('  BRS' if getattr(f, 'brs', False) else '')
+                    + ('  BRS' if getattr(f, 'brs', False) else '') \
+                    + (f'  ctr={f.timestamp:.4f}' if f.timestamp is not None else '')
                 print(line)
                 if writer:
-                    writer.writerow([f.timestamp, args.channel, 'rx',
+                    writer.writerow([f.received_at, f.timestamp, args.channel, 'rx',
                                      int(f.is_ext), int(f.is_remote),
                                      int(getattr(f, 'is_fd', False)),
                                      int(getattr(f, 'brs', False)),

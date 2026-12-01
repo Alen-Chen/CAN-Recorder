@@ -31,6 +31,7 @@ import time
 from collections import deque
 
 from comport import ComError, WinCom, find_usb_ports, open_port as _open_port
+from clock import wall_time
 from zqwl_protocol import (CFG_HEAD, DATA_HEAD, FUNC_CAN_PARAM,
 
                            FUNC_DEVICE_INFO, FUNC_FILTER, FUNC_SERIAL,
@@ -237,7 +238,12 @@ class ZQWLDevice:
                 continue
             for kind, obj in self._reader.feed(chunk):
                 if kind == 'frame':
-                    obj.timestamp = time.time()
+                    # Stamped here, on the thread that read the port.  By the time
+                    # receive() drains this queue a cyclic send and a 2500-frame poll
+                    # may have gone by, and a burst stamped then lands on one tick.
+                    # Not `timestamp` - that is the adapter's own counter, and this
+                    # stick has none; the wire format carries no time.
+                    obj.received_at = wall_time()
                     with self._lock:
                         self._rx.setdefault(
                             obj.channel, deque(maxlen=RX_QUEUE_LEN)).append(obj)
@@ -428,9 +434,13 @@ class ZQWLDevice:
         if rng:
             out = [f for f in out
                    if any(e == f.is_ext and s <= f.id <= en for e, s, en in rng)]
+        # Rebuilt as a new type, so every field has to be named: a received_at left
+        # out here drops the arrival time with nothing to show for it but a log
+        # where a whole burst shares one stamp.
         return [CanFrame(id=f.id, data=f.data, is_ext=f.is_ext,
                          is_remote=f.is_remote, timestamp=f.timestamp,
-                         direction='rx', is_fd=f.is_fd, brs=f.brs)
+                         received_at=f.received_at, direction='rx',
+                         is_fd=f.is_fd, brs=f.brs)
                 for f in out]
 
     def get_receive_num(self, can_index: int) -> int:

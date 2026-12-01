@@ -8,6 +8,14 @@ This repository also includes the `usb-can-analyzer` agent skill under
 `.claude/skills/usb-can-analyzer/`. See its [skill guide](.claude/skills/usb-can-analyzer/SKILL.md)
 for the skill's separate command-line tools and protocol references.
 
+Skill captures are timestamped with the host wall clock from
+`scripts/clock.py` (`GetSystemTimePreciseAsFileTime` through ctypes,
+sub-microsecond steps), not `time.time()`, which only advances on the system
+timer tick. In CSV logs written by `canbus.py monitor --csv`, `ts` is that
+host arrival time and `adapter_ts` is the adapter's own power-on counter.
+The clock is pure and testable offline:
+`python .claude\skills\usb-can-analyzer\scripts\clock.py selftest`.
+
 ## Features
 
 - Adapters: CANalyst-II / ControlCAN, ZQWL USB-CAN(FD), and CANable 2.0.
