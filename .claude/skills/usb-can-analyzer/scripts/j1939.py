@@ -240,7 +240,8 @@ def cmd_monitor(args) -> int:
 
 
 def cmd_file(args) -> int:
-    """Decode canbus.py --csv output (columns ts,channel,dir,ext,remote,id,dlc,data)."""
+    """Decode canbus.py --csv output (ts,adapter_ts,channel,dir,ext,remote,fd,brs,
+    id,dlc,data); only id and data are required, so older captures still read."""
     tp = TpReassembler()
     n = 0
     with open(args.path, newline='', encoding='utf-8') as fh:

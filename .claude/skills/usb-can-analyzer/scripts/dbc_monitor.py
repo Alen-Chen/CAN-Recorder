@@ -130,7 +130,8 @@ def cmd_monitor(args) -> int:
         if args.csv:
             fh = open(args.csv, 'w', newline='', encoding='utf-8')
             writer = csv.writer(fh)
-            writer.writerow(['ts', 'id', 'name', 'signal', 'value', 'unit'])
+            writer.writerow(['ts', 'adapter_ts', 'id', 'name', 'signal', 'value',
+                             'unit'])
         t_end = time.monotonic() + args.duration if args.duration else None
         n = known = 0
         print(f'monitoring ch{args.channel} @ {args.bitrate} with {args.dbc} '
@@ -157,7 +158,10 @@ def cmd_monitor(args) -> int:
                             unit = msg.get_signal_by_name(k).unit or ''
                         except KeyError:
                             unit = ''
-                        writer.writerow([f.timestamp, f'{f.id:X}', msg.name, k, v, unit])
+                        # ts is the host clock the driver stamped on arrival; the
+                        # adapter counter is kept beside it and never in its place.
+                        writer.writerow([f.received_at, f.timestamp, f'{f.id:X}',
+                                         msg.name, k, v, unit])
             if args.count and n >= args.count:
                 break
             if t_end and time.monotonic() >= t_end:

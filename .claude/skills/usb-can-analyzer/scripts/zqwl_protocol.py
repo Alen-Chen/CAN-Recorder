@@ -379,7 +379,13 @@ class Frame:
     channel: int = 0
     send_type: int = SEND_NORMAL
     dlc: int = None
+    # Adapter counter, kept only for parity with controlcan.CanFrame; the ZQWL
+    # wire format carries no timestamp, so this stays None.
     timestamp: float = None
+    # Host wall clock at the moment the frame left the COM port (clock.wall_time()),
+    # set by the receive thread.  Copied across when receive() rebuilds the frame as
+    # a controlcan.CanFrame - dropping it there silently loses the arrival time.
+    received_at: float = None
     direction: str = 'rx'
 
     def __post_init__(self):

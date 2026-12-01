@@ -44,6 +44,7 @@ from collections import deque
 from canable_protocol import (CANABLE_PIDS, CANABLE_VID, VENDOR,
                               CanableError, LineReader, build_config_commands,
                               build_frame, describe_line, encode_command)
+from clock import wall_time
 from comport import ComError, find_usb_ports
 from comport import open_port as _open_port
 from controlcan import CanFrame
@@ -195,6 +196,10 @@ class CanableDevice:
 
             for kind, item in reader.feed(chunk):
                 if kind == 'frame':
+                    # slcan carries no time at all, so this is the only clock a CANable
+                    # capture can have - taken as the line comes off the port, not later
+                    # when receive() happens to drain the queue.
+                    item.received_at = wall_time()
                     with self._lock:
                         self._rx.append(item)
                 elif item.strip():

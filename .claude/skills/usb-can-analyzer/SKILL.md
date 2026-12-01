@@ -36,6 +36,7 @@ Run the offline self-tests first; they need no adapter and no bus wiring:
 PY=.venv/Scripts/python.exe          # Windows; DLL is 64-bit -> use 64-bit Python
 S=.claude/skills/usb-can-analyzer/scripts
 $PY $S/candev.py selftest            # everything below + adapter selection logic
+$PY $S/clock.py selftest             # wall-clock conversion + sub-microsecond steps
 $PY $S/controlcan.py selftest        # struct sizes and baud table; DLL check needs vendor DLL
 $PY $S/zqwl_protocol.py selftest     # config packets byte-exact vs the PDF, frame codec
 $PY $S/zqwl_device.py selftest       # init/start, CAN + CANFD loopback vs a fake port
@@ -79,7 +80,7 @@ node rather than printing a false PASS.
 | What is plugged in | `candev.py detect` |
 | List adapters, firmware/serial | `canbus.py info` |
 | Watch raw traffic | `canbus.py monitor --bitrate 500K --channel 0` |
-| Log to file | `canbus.py monitor --csv log.csv --duration 30` |
+| Log to file | `canbus.py monitor --csv log.csv --duration 30` (`ts` = host clock at arrival, `adapter_ts` = the adapter's own counter) |
 | Send one / periodic frames | `canbus.py send --id 0x123 --data 11223344` |
 | Send a CANFD frame (ZQWL/CANable) | `canbus.py send --fd --data-bitrate 2M --id 0x123 --data AA..(<=64B)` |
 | Force an adapter | `canbus.py monitor --backend zqwl --port COM7` / `--backend canable --port COM5` / `--backend canalyst --dev-index 1` |

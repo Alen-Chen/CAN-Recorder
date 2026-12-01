@@ -26,7 +26,19 @@ automation. Ignoring them causes the mysterious "transmit returned 0" and
   between polls (the scripts use 2 ms) instead of a blocking call so the buffer
   never fills between polls.
 - Timestamps are only meaningful when `TimeFlag = 1`; the unit is 0.0001 s
-  since the adapter powered up, not wall-clock time.
+  since the adapter powered up, not wall-clock time.  `VCI_ResetCAN` zeroes it
+  and it wraps at about five days, so it is good for measuring a gap between two
+  frames and for nothing outside this tool.  It is carried as `CanFrame.timestamp`.
+- The time a log is written with is `CanFrame.received_at` — the host wall clock,
+  stamped **once per frame** by the driver thread that read the adapter, from
+  `scripts/clock.py` (`GetSystemTimePreciseAsFileTime`, 0.238 µs steps).
+  `time.time()` is not used: CPython reads it through `GetSystemTimeAsFileTime`,
+  which only advances on the system timer tick (15.6 ms by default; 20 000 tight
+  calls on the bench gave 1–3 distinct values, up to 19 ms behind).
+  The ZQWL stick and the CANable have no counter at all, so
+  `timestamp` stays `None` there and `received_at` is the only time they have.
+  `canbus.py monitor --csv` writes both: `ts` is `received_at`, `adapter_ts` is
+  the counter.
 
 ## Transmit path
 

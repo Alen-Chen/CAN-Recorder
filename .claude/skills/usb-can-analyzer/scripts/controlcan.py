@@ -29,6 +29,8 @@ import os
 import sys
 from dataclasses import dataclass
 
+from clock import wall_time
+
 VCI_USBCAN2 = 4
 STATUS_OK = 1
 STATUS_FAIL = 0
@@ -117,7 +119,15 @@ class CanFrame:
     data: bytes = b''
     is_ext: bool = False
     is_remote: bool = False
-    timestamp: float | None = None   # seconds since adapter power-on
+    # The adapter's own counter, 0.0001 s units, None when TimeFlag = 0.  It starts
+    # at power-on, is zeroed by VCI_ResetCAN and wraps at about five days, so it is
+    # good for bus timing and for nothing outside this tool.
+    timestamp: float | None = None
+    # Host wall clock, taken once per frame on the thread that read the adapter
+    # (clock.wall_time()).  This is the column a log and a list show: unlike
+    # `timestamp` it lines up with anything off this tool, and unlike time.time()
+    # it moves in 0.238 µs steps rather than ~0.5 ms ones.
+    received_at: float | None = None
     direction: str = 'rx'
     is_fd: bool = False
     brs: bool = False
@@ -162,6 +172,10 @@ class CanFrame:
             is_ext=bool(o.ExternFlag),
             is_remote=bool(o.RemoteFlag),
             timestamp=(o.TimeStamp * 0.0001 if o.TimeFlag else None),
+            # Read from the DLL buffer right now, so now is the arrival time.  The
+            # adapter's TimeStamp is a power-on counter and cannot be compared with
+            # anything outside this tool; received_at is what logs and lists show.
+            received_at=wall_time(),
             direction='rx',
         )
 
