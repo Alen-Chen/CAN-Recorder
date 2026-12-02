@@ -219,6 +219,8 @@ __marimo__/
 # Streamlit
 .streamlit/secrets.toml
 
+# Cline memory bank: local AI-assistant context, not part of the published
+# source. See memory-bank/README.md for the update protocol.
 memory-bank/
 .clinerules/memory-bank.md
 
@@ -230,4 +232,11 @@ memory-bank/
 # Local vendor dependency (obtain from the official CANalyst-II source).
 /.claude/skills/usb-can-analyzer/assets/ControlCAN.dll
 /example/CANalyst-II/ControlCAN.dll
+
+# Vendor SDK drop supplied by the manufacturer: ControlCAN.h / .dll / .lib.
+# Machine-local and not redistributable, so NONE of it may be committed - not
+# even the header. The C++ build discovers it here at configure time, and the
+# ABI conformance test skips with an explanation when it is absent.
+/temp/
+/.claude/skills/usb-can-analyzer/cpp/vendor/
 
