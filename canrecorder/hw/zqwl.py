@@ -17,6 +17,7 @@ from __future__ import annotations
 import struct
 import time
 
+from canrecorder.clock import wall_time
 from canrecorder.hw.comio import ComError, open_com
 from canrecorder.hw.frame import CanFrame, FD_DLCS
 
@@ -248,7 +249,12 @@ class ZqwlDevice:
         chunk = self._com.read(16384)
         if not chunk:
             return []
-        return self._reader.feed(chunk)
+        frames = self._reader.feed(chunk)
+        # The wire format carries no time: stamp on the thread that read
+        # the port, not later when a queue drains.
+        for f in frames:
+            f.received_at = wall_time()
+        return frames
 
     def transmit(self, f: CanFrame) -> int:
         self._write(build_frame_bytes(f))

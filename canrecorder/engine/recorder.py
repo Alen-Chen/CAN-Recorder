@@ -60,7 +60,7 @@ class RecorderSession:
         self._stop.clear()
         self._writer = RotationWriter(self.policy)
         self._writer.open()
-        self.stats = RecorderStats(started_at=time.time(),
+        self.stats = RecorderStats(started_at=wall_time(),
                                    current_file=self._writer.current_path)
         self._writer_thread = threading.Thread(target=self._writer_loop,
                                                name='rec-writer', daemon=True)
