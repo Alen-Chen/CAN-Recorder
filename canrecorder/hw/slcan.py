@@ -8,6 +8,7 @@ send a bare CR (the firmware would repeat the last TX).
 """
 from __future__ import annotations
 
+from canrecorder.clock import wall_time
 from canrecorder.hw.comio import ComError, open_com
 from canrecorder.hw.frame import CanFrame
 
@@ -242,6 +243,8 @@ class CanableDevice:
         for line in self._lines.feed(chunk):
             f = decode_frame(line)
             if f is not None:
+                # slcan carries no time: stamp as the line leaves the port.
+                f.received_at = wall_time()
                 out.append(f)
         return out
 

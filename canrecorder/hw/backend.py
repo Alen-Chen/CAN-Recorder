@@ -66,11 +66,13 @@ class CanalystBackend:
             self._dev.start_channel(cfg.channel)
 
     def receive(self, channel: int) -> list[CanFrame]:
+        # received_at is stamped by USBCAN.receive(); pass it through.
         out = []
-        for can_id, data, ext, remote, ts in self._dev.receive(channel):
+        for can_id, data, ext, remote, ts, received_at in \
+                self._dev.receive(channel):
             out.append(CanFrame(channel=channel, can_id=can_id, data=data,
                                 is_ext=ext, is_remote=remote, timestamp=ts,
-                                received_at=wall_time()))
+                                received_at=received_at))
         return out
 
 
@@ -125,8 +127,8 @@ class ZqwlBackend:
             if not frames:
                 time.sleep(0.002)
                 continue
+            # received_at was stamped by ZqwlDevice.receive() on this thread.
             for f in frames:
-                f.received_at = wall_time()
                 q = self._queues.get(f.channel)
                 if q is not None:
                     try:
@@ -172,10 +174,8 @@ class CanableBackend:
     def receive(self, channel: int) -> list[CanFrame]:
         if channel != 0:
             return []
-        frames = self._dev.receive()
-        for f in frames:
-            f.received_at = wall_time()
-        return frames
+        # CanableDevice.receive() stamps received_at at the port.
+        return self._dev.receive()
 
 
 class SimulatedBackend:

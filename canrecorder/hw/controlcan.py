@@ -11,6 +11,8 @@ import ctypes
 import os
 import sys
 
+from canrecorder.clock import wall_time
+
 VCI_USBCAN2 = 4
 CHANNELS = 2
 RECEIVE_LEN = 2500            # adapter buffer is ~2500 frames per channel
@@ -192,7 +194,13 @@ class USBCAN:
                     f'VCI_ResetCAN(ch{channel})')
 
     def receive(self, channel: int) -> list[tuple]:
-        """Drain the adapter buffer; returns (id, data, ext, remote, ts) tuples."""
+        """Drain the adapter buffer; returns (id, data, ext, remote, ts,
+        received_at) tuples.
+
+        received_at is the host wall clock, stamped per frame as the DLL
+        buffer is read; the adapter's own TimeStamp is only a power-on
+        counter and dates nothing outside this tool.
+        """
         buf = (VCI_CAN_OBJ * RECEIVE_LEN)()
         fn = self._dll.VCI_Receive
         fn.argtypes = [ctypes.c_uint32, ctypes.c_uint32, ctypes.c_uint32,
@@ -209,7 +217,8 @@ class USBCAN:
             o = buf[i]
             out.append((o.ID, bytes(o.Data[:o.DataLen]), bool(o.ExternFlag),
                         bool(o.RemoteFlag),
-                        int(o.TimeStamp) if o.TimeFlag else 0))
+                        int(o.TimeStamp) if o.TimeFlag else 0,
+                        wall_time()))
         return out
 
     def board_info(self) -> dict:
