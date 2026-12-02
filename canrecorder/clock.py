@@ -12,12 +12,22 @@ class _FileTime(ctypes.Structure):
     _fields_ = [('low', ctypes.c_uint32), ('high', ctypes.c_uint32)]
 
 
+# Each module needs its OWN function-pointer type.  ctypes caches a single
+# _FuncPtr per (dll, export) for the whole process, so assigning .argtypes on
+# the object that windll.kernel32.GetSystemTimePreciseAsFileTime hands back
+# rewrites the prototype for *every* importer.  canrecorder.clock and the skill's
+# scripts/clock.py are mirrors that each declare their own _FileTime class, and
+# to ctypes those are different types: importing both made the loser's
+# wall_time() raise "expected LP__FileTime instance instead of pointer to
+# _FileTime".  Building a private WINFUNCTYPE from the export address keeps the
+# two modules independent.
+_proto = ctypes.WINFUNCTYPE(None, ctypes.POINTER(_FileTime))
 try:
-    _get_system_time_precise = (
-        ctypes.windll.kernel32.GetSystemTimePreciseAsFileTime)
-    _get_system_time_precise.argtypes = [ctypes.POINTER(_FileTime)]
-    _get_system_time_precise.restype = None
-except AttributeError:
+    _addr = ctypes.cast(
+        ctypes.windll.kernel32.GetSystemTimePreciseAsFileTime,
+        ctypes.c_void_p).value
+    _get_system_time_precise = _proto(_addr) if _addr else None
+except (AttributeError, OSError, ValueError):
     _get_system_time_precise = None
 
 

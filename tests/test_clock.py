@@ -111,5 +111,51 @@ class DeviceStampTest(unittest.TestCase):
                          [300.000001, 300.000002])
 
 
+class ClockCoexistenceTest(unittest.TestCase):
+    """``canrecorder.clock`` and the skill's ``scripts/clock.py`` in one process.
+
+    They are mirrors, each declaring its own ``_FileTime``.  ctypes caches one
+    ``_FuncPtr`` per (dll, export) for the whole process, so the earlier code
+    that assigned ``.argtypes`` on the object returned by
+    ``windll.kernel32.GetSystemTimePreciseAsFileTime`` let whichever module was
+    imported *last* break the other: the loser's ``wall_time()`` then raised
+    ``expected LP__FileTime instance instead of pointer to _FileTime``.  Nothing
+    imported both until the ABI test did, so it stayed latent.
+    """
+
+    def _skill_clock(self):
+        import importlib.util
+        import os
+        import sys
+        root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+        path = os.path.join(root, '.claude', 'skills', 'usb-can-analyzer',
+                            'scripts', 'clock.py')
+        spec = importlib.util.spec_from_file_location('skill_clock', path)
+        mod = importlib.util.module_from_spec(spec)
+        sys.modules['skill_clock'] = mod
+        spec.loader.exec_module(mod)
+        return mod
+
+    def test_both_clocks_work_in_one_process(self):
+        skill = self._skill_clock()          # imported after canrecorder.clock
+        host, mirror = clock.wall_time(), skill.wall_time()
+        self.assertGreater(host, 1_600_000_000, 'host clock returned no time')
+        self.assertGreater(mirror, 1_600_000_000, 'mirror clock returned no time')
+        self.assertLess(abs(host - mirror), 5.0,
+                        'the two wall clocks disagree - one lost its prototype')
+        self.assertEqual(clock.selftest(), 0)
+        self.assertEqual(skill.selftest(), 0)
+
+    def test_prototypes_are_not_shared(self):
+        """The two modules must not be handed the same ctypes callable."""
+        skill = self._skill_clock()
+        if clock._get_system_time_precise is None:
+            self.skipTest('GetSystemTimePreciseAsFileTime unavailable')
+        self.assertIsNot(clock._get_system_time_precise,
+                         skill._get_system_time_precise,
+                         'both clocks share one prototype again - argtypes '
+                         'are being set on the cached kernel32 function')
+
+
 if __name__ == '__main__':
     unittest.main()
