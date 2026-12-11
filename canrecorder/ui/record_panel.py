@@ -309,9 +309,16 @@ class RecordPanel(wx.Panel):
             # count grows, the old bottom position no longer satisfies the
             # bottom test and following would never engage.
             follow = self.chk_autoscroll.GetValue() and self._at_bottom()
-            self.list.SetItemCount(len(self.rows))
+            n = len(self.rows)
+            if n != self.list.GetItemCount():
+                self.list.SetItemCount(n)
             if follow:
-                self.list.EnsureVisible(len(self.rows) - 1)
+                self.list.EnsureVisible(n - 1)
+            # Once the deque reaches display_limit it slides under a constant
+            # item count, and SetItemCount is a no-op when the count has not
+            # changed - the list would keep rendering stale rows. Invalidate
+            # explicitly so the visible rows are re-queried via OnGetItemText.
+            self.list.Refresh()
             self.list.Update()
         s = self.session.stats_snapshot()
         self.frame.set_counts(
