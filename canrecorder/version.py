@@ -6,8 +6,8 @@ constants, so the exe's Properties sheet can never disagree with the app.
 """
 from __future__ import annotations
 
-__version__ = '1.0.0'
-__version_info__ = (1, 0, 0)
+__version__ = '1.1.0'
+__version_info__ = (1, 1, 0)
 
 APP_NAME = 'CANRecorder'
 TAGLINE = 'Multi-channel CAN/CANFD recorder for ControlCAN, ZQWL and CANable adapters'
